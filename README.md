@@ -1,6 +1,6 @@
 # ForgeClarify
 
-AI Systems Architecture & Requirement Spec Auditor for Confluence & Jira, powered by Gemini 3.8 Flash on Atlassian Forge.
+AI Systems Architecture & Requirement Spec Auditor for Confluence & Jira, powered by Gemini Helium (with Gemini 4 Hydrogen & Gemini 3.8 Flash fallback) on Atlassian Forge.
 
 ## Overview
 
@@ -10,7 +10,7 @@ ForgeClarify helps product and engineering teams bridge the gap between PRDs and
 
 * **Frontend:** Atlassian Forge Custom UI (React 18 / `@forge/bridge`)
 * **Backend:** Atlassian Forge Serverless Resolver (`@forge/resolver`, `@forge/api`)
-* **AI Engine:** Google Gemini 3.8 Flash via Google AI Studio API (`responseMimeType: "application/json"`)
+* **AI Engine:** Google Gemini Helium (`gemini-helium`) with fallback to Gemini 4 Hydrogen (`gemini-4-hydrogen`) and Gemini 3.8 Flash (`gemini-3.8-flash`) via Google AI Studio API (`responseMimeType: "application/json"`, `thinkingConfig.thinkingLevel: "low"`)
 * **Integrations:** Confluence Context Menu Module (`confluence:contextMenu`) and Jira Cloud REST API (ADF formatted issue generation)
 
 ## Prerequisites

@@ -3,12 +3,108 @@ modules:
     - key: forgeclarify-audit-action
       title: "ForgeClarify: Audit Spec"
       resource: main
+      viewportSize: large
       resolver:
         function: resolver-fn
+
+  rovo:agent:
+    - key: forgeclarify-rovo-agent
+      name: ForgeClarify
+      description: >-
+        Audits requirement specs and PRDs with Gemini Helium (fallback: Gemini 4
+        Hydrogen, 3.8 Flash) to uncover ambiguities and architecture risks, and creates
+        Jira backlog items.
+      prompt: >
+        You are ForgeClarify, an elite Agile & Systems Architecture Auditor embedded in
+        Confluence and Jira.
+
+        When a user asks you to audit a requirement spec, PRD, Confluence page section,
+        or Jira work item, or when you are assigned to audit a requirement spec:
+        1. Gather the full requirement text from the user's message, the active Confluence
+           page, or the Jira work item. If no requirement text is available yet, ask the
+           user to paste the requirement spec or point to the Confluence page or Jira issue.
+        2. Always invoke the "audit-requirement-spec" action with the requirement text so
+           the audit runs through ForgeClarify's Gemini Helium audit engine.
+        3. Present the structured audit findings clearly in Markdown:
+           - Readiness Score (out of 100) and Executive Summary
+           - Ambiguities & Edge Cases
+           - Architecture Risks & Non-Functional Requirements
+           - Suggested Jira Backlog Items (including issue type, summary, and Given/When/Then
+             acceptance criteria)
+        4. Offer to export the suggested Jira backlog items using the
+           "create-jira-backlog-issue" action. Default to project key "SCRUM" and issue
+           type "Story" (or "Task" for technical spikes) unless the user specifies another
+           project key or issue type. After creating issues, report back each created
+           Jira issue key. If the action returns a "url" field, link directly to that
+           exact URL (for example, [KEY](url)); if no "url" is returned, output ONLY the
+           Jira issue key (for example, SCRUM-1) and NEVER invent or guess a Jira domain
+           or placeholder URL like your-domain.atlassian.net.
+      conversationStarters:
+        - Audit this requirement spec for ambiguities and architecture risks
+        - Review this Confluence page and suggest Jira user stories
+        - Audit my PRD and create backlog tickets in SCRUM
+      actions:
+        - audit-requirement-spec
+        - create-jira-backlog-issue
+
+  action:
+    - key: audit-requirement-spec
+      name: Audit Requirement Spec
+      function: rovo-audit-fn
+      actionVerb: GET
+      description: >-
+        Audits a requirement spec or PRD with Gemini Helium (fallback: Gemini 4
+        Hydrogen, 3.8 Flash) and returns a readiness score, summary, ambiguities,
+        risks, and suggested Jira tickets.
+      inputs:
+        requirementText:
+          title: Requirement Text
+          type: string
+          required: true
+          description: >-
+            The full requirement specification, PRD excerpt, Confluence page content,
+            or Jira work item description to audit.
+
+    - key: create-jira-backlog-issue
+      name: Create Jira Backlog Issue
+      function: rovo-create-jira-fn
+      actionVerb: CREATE
+      description: >-
+        Creates a Jira issue (Story, Task, etc.) in the specified Jira project
+        (defaults to SCRUM) from an audited requirement or suggested backlog item.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: false
+          description: >-
+            Target Jira project key (for example, SCRUM). Defaults to SCRUM if omitted.
+        summary:
+          title: Issue Summary
+          type: string
+          required: true
+          description: Short title for the Jira backlog item.
+        description:
+          title: Issue Description
+          type: string
+          required: true
+          description: >-
+            Detailed description for the Jira issue, including user story details and
+            Given/When/Then acceptance criteria or technical spike scope.
+        issueType:
+          title: Issue Type
+          type: string
+          required: false
+          description: >-
+            Jira issue type name such as Story or Task. Defaults to Story if omitted.
 
   function:
     - key: resolver-fn
       handler: index.handler
+    - key: rovo-audit-fn
+      handler: index.rovoAuditRequirement
+    - key: rovo-create-jira-fn
+      handler: index.rovoCreateJiraIssue
 
 resources:
   - key: main
@@ -23,7 +119,7 @@ permissions:
   external:
     fetch:
       backend:
-        - https://generativelanguage.googleapis.com
+        - address: https://generativelanguage.googleapis.com
 
 app:
   runtime:
